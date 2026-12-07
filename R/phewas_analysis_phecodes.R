@@ -20,7 +20,8 @@ phewas_analysis_phecodes <- function(cohort_df = ghs_eps, outcome_df = phecode_o
                                           "pregnancy complications", "symptoms", "other"),
                    save_as="phecode", n_event_cutoff =10, target = target.scaled, exclude_history = TRUE,
                    add_events = NULL, add_events_name = NULL, add_events_category = NULL,
-                   return_tables = FALSE, annotation_size = 5, skip_colors = NULL, plot_pdf=FALSE){
+                   return_tables = FALSE, annotation_size = 5, margin_right = 1.5,
+                   skip_colors = NULL, plot_pdf=FALSE){
 
   cohort_df$target.scaled <- scale(cohort_df[[target]])[, ]
   cohort_df <- cohort_df[!is.na(cohort_df$target.scaled),]
@@ -39,6 +40,7 @@ phewas_analysis_phecodes <- function(cohort_df = ghs_eps, outcome_df = phecode_o
 
   cohort_eps_phecodes <- merge(cohort_df, outcome_df, by = "ID")
 
+  phecodes <- ICD10AnalysisToolbox::phecodes
   phecodes$Phecode_char <- paste0("phecode_", gsub("\\.", "_", as.character(phecodes$Phecode)))
 
   # Add uncategorized traits to other. This includes e.g. "Other ill-defined and unknown causes of morbidity and mortality",
@@ -125,8 +127,8 @@ phewas_analysis_phecodes <- function(cohort_df = ghs_eps, outcome_df = phecode_o
                                OR.direction = T, size.x.labels=14, size.y.labels=14,
                                max.y = ifelse(-log10(min(input$p, na.rm = T)) > 5, -log10(min(input$p, na.rm = T))+0.1, 5),
                                annotate.size=annotation_size)+
-      ggplot2::theme(plot.margin = ggplot2::margin(0.5,1.5,0.1,0.1, "cm")
-    )
+      ggplot2::theme(plot.margin = ggplot2::margin(0.5,margin_right,0.1,0.1, "cm")
+      )
   )
   dev.off()
 
@@ -143,8 +145,7 @@ phewas_analysis_phecodes <- function(cohort_df = ghs_eps, outcome_df = phecode_o
                                  OR.direction = T, size.x.labels=14, size.y.labels=14,
                                  max.y = ifelse(-log10(min(input$p, na.rm = T)) > 5, -log10(min(input$p, na.rm = T))+0.1, 5),
                                  annotate.size=annotation_size)+
-        ggplot2::theme(plot.margin = ggplot2::margin(0.5,1.5,0.1,0.1, "cm")
-        )
+        ggplot2::theme(plot.margin = ggplot2::margin(0.5,margin_right,0.1,0.1, "cm"))
     )
     dev.off()
 
@@ -220,9 +221,8 @@ phewas_analysis_phecodes <- function(cohort_df = ghs_eps, outcome_df = phecode_o
                                                               0.05/length(input$p)-0.01, max(input$p[input$p_adj<0.05])), # blue line at largest FDR-significant p-value or just below Bonferroni line
                                  color.palette = colorBlindBlack8, sort.by.category.value=T,
                                  OR.direction = T, size.x.labels=14, size.y.labels=14,
-                                 max.y = ifelse(-log10(min(input$p, na.rm = T)) > 5, -log10(min(input$p, na.rm = T))+0.1, 5)
-                                 )
-
+                                 max.y = ifelse(-log10(min(input$p, na.rm = T)) > 5, -log10(min(input$p, na.rm = T))+0.1, 5))+
+        ggplot2::theme(plot.margin = ggplot2::margin(0.5,margin_right,0.1,0.1, "cm"))
     )
     dev.off()
 

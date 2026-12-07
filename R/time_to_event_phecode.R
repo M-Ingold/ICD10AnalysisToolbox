@@ -9,60 +9,60 @@
 #' @export
 
 time_to_event_phecode <- function(dataframe_ID_BL,
-         icd_table_long,
-         tbl_mortality_contact,
-         censor_time = 5,
-         save_table = FALSE) {
-### create a loop going through all Phecodes, grabbing all outcomes with associated ICD10 codes
+                                  icd_table_long,
+                                  tbl_mortality_contact,
+                                  censor_time = 5,
+                                  save_table = FALSE) {
+  ### create a loop going through all Phecodes, grabbing all outcomes with associated ICD10 codes
+  phecodes <- ICD10AnalysisToolbox::phecodes
+  phecodes$Phecode_char <- gsub("\\.", "_", as.character(phecodes$Phecode))
+  phecodes_list <- unique(phecodes$Phecode_char)
 
-phecodes$Phecode_char <- gsub("\\.", "_", as.character(phecodes$Phecode))
-phecodes_list <- unique(phecodes$Phecode_char)
+  fails <- list() # store outcomes that failed for whatever reason
 
-fails <- list() # store outcomes that failed for whatever reason
+  pb <- txtProgressBar(min = 1, max = length(phecodes_list), style = 3)
 
-pb <- txtProgressBar(min = 1, max = length(phecodes_list), style = 3)
+  for (i in 1:length(phecodes_list)) {
+    icd <- phecodes[phecodes$Phecode_char == phecodes_list[i],]$ICD
+    trait <- phecodes_list[i]
 
-for (i in 1:length(phecodes_list)) {
-  icd <- phecodes[phecodes$Phecode_char == phecodes_list[i],]$ICD
-  trait <- phecodes_list[i]
+    skip_to_next <- FALSE
 
-  skip_to_next <- FALSE
+    tryCatch(dataframe_ID_BL <- create_tte_icd(dataframe_ID_BL = dataframe_ID_BL,
+                                               icd_table_long = icd_table_long,
+                                               tbl_mortality_contact = tbl_mortality_contact,
+                                               censor_time = censor_time,
+                                               icd_codes = icd,
+                                               variable_name = trait),
+             error = function(e) { skip_to_next <<- TRUE})
 
-  tryCatch(dataframe_ID_BL <- create_tte_icd(dataframe_ID_BL = dataframe_ID_BL,
-                                             icd_table_long = icd_table_long,
-                                             tbl_mortality_contact = tbl_mortality_contact,
-                                             censor_time = censor_time,
-                                             icd_codes = icd,
-                                             variable_name = trait),
-           error = function(e) { skip_to_next <<- TRUE})
+    if(skip_to_next) { fails <- c(fails, trait) }
 
-  if(skip_to_next) { fails <- c(fails, trait) }
+    if(skip_to_next) { next }
 
-  if(skip_to_next) { next }
+    #print(table(dataframe_ID_BL[paste0(trait, "_event")]))
 
-  #print(table(dataframe_ID_BL[paste0(trait, "_event")]))
+    # Print progress
+    setTxtProgressBar(pb, i)
 
-  # Print progress
-  setTxtProgressBar(pb, i)
+  }
 
-}
+  # subset for phecode outcomes
 
-# subset for phecode outcomes
+  cols <- c("ID",
+            sort(c(paste0(phecodes_list, "_time"),
+                   paste0(phecodes_list, "_event"),
+                   paste0(phecodes_list, "_hist"))))
+  cols <- cols[cols %in% colnames(dataframe_ID_BL)]
+  dataframe_ID_BL_phecodes <- dataframe_ID_BL[cols]
 
-cols <- c("ID",
-          sort(c(paste0(phecodes_list, "_time"),
-                 paste0(phecodes_list, "_event"),
-                 paste0(phecodes_list, "_hist"))))
-cols <- cols[cols %in% colnames(dataframe_ID_BL)]
-dataframe_ID_BL_phecodes <- dataframe_ID_BL[cols]
+  colnames(dataframe_ID_BL_phecodes)[2:length(cols)] <- paste("phecode_", cols[2:length(cols)], sep = "")
 
-colnames(dataframe_ID_BL_phecodes)[2:length(cols)] <- paste("phecode_", cols[2:length(cols)], sep = "")
+  if (save_table) {
+    write.csv(dataframe_ID_BL_phecodes, "tte_phecodes.csv")
+  }
 
-if (save_table) {
-  write.csv(dataframe_ID_BL_phecodes, "tte_phecodes.csv")
-}
-
-print(paste("Failed for: ", paste(fails, collapse = " ")))
-return(dataframe_ID_BL_phecodes)
+  print(paste("Failed for: ", paste(fails, collapse = " ")))
+  return(dataframe_ID_BL_phecodes)
 
 }

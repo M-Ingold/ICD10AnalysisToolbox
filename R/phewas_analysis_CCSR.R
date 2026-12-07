@@ -20,7 +20,8 @@ phewas_analysis_CCSR <- function(#CCSR_codes = CCSR_codes,
                    exclude_categories = c("Congenital malformations", "Injury and poisoning consequences", "Health status factors",
                                           "Pregnancy and childbirth", "Perinatal conditions", "Unacceptable principal diagnosis"),
                    one_to_one_mapping = TRUE,
-                   exclude_history = TRUE, return_tables = TRUE, annotation_size = 5, skip_colors = NULL){
+                   exclude_history = TRUE, return_tables = TRUE, annotation_size = 5, margin_right = 1.5,
+                   skip_colors = NULL){
 
   cohort_df$target.scaled <- scale(cohort_df[[target]])[, ]
   cohort_df <- cohort_df[!is.na(cohort_df$target.scaled),]
@@ -40,6 +41,7 @@ phewas_analysis_CCSR <- function(#CCSR_codes = CCSR_codes,
 
 
   # get ICD10 format to match our data
+  DXCCSR <- ICD10AnalysisToolbox::DXCCSR
   DXCCSR[] <- lapply(DXCCSR, function(x) gsub("'", "", x))
   DXCCSR$ICD10_reformat <- sub("(.{3})", "\\1.", DXCCSR$X.ICD.10.CM.CODE.)
   DXCCSR$category <- substr(DXCCSR$X.Default.CCSR.CATEGORY.IP., 1, 3)
@@ -171,8 +173,7 @@ phewas_analysis_CCSR <- function(#CCSR_codes = CCSR_codes,
                                OR.direction = T, size.x.labels=14, size.y.labels=14,
                                max.y = ifelse(-log10(min(input$p, na.rm = T)) > 5, -log10(min(input$p, na.rm = T))+0.1, 5),
                                annotate.size=annotation_size)+
-      ggplot2::theme(plot.margin = ggplot2::margin(0.5,1.5,0.1,0.1, "cm")
-    )
+      ggplot2::theme(plot.margin = ggplot2::margin(0.5,margin_right,0.1,0.1, "cm"))
   )
   dev.off()
 
@@ -264,9 +265,8 @@ phewas_analysis_CCSR <- function(#CCSR_codes = CCSR_codes,
                                                           0.05/length(input$p)-0.01, max(input$p[input$p_adj<0.05])), # blue line at largest FDR-significant p-value or just below Bonferroni line
                                  color.palette = colorBlindBlack8, sort.by.category.value=T,
                                  OR.direction = T, size.x.labels=14, size.y.labels=14,
-                                 max.y = ifelse(-log10(min(input$p, na.rm = T)) > 5, -log10(min(input$p, na.rm = T))+0.1, 5)
-      )
-
+                                 max.y = ifelse(-log10(min(input$p, na.rm = T)) > 5, -log10(min(input$p, na.rm = T))+0.1, 5))+
+        ggplot2::theme(plot.margin = ggplot2::margin(0.5,margin_right,0.1,0.1, "cm"))
     )
     dev.off()
 
